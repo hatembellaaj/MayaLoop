@@ -1,0 +1,59 @@
+Build docker : 
+
+# Pour la production
+docker-compose -f docker-compose.prod.yml build --no-cache
+docker-compose -f docker-compose.prod.yml up -d
+docker ps --filter "name=mayaloop"
+## Arrêt conteneur 
+docker-compose -f docker-compose.release.yml down
+##Relancer avec un rebuild complet 
+docker-compose -f docker-compose.prod.yml down
+docker-compose -f docker-compose.prod.yml build --no-cache
+docker-compose -f docker-compose.prod.yml up -d
+
+
+
+# Pour le release
+docker-compose -f docker-compose.release.yml build --no-cache
+docker-compose -f docker-compose.release.yml up -d
+docker ps --filter "name=mayaloop"
+##Arrêt conteneur 
+docker-compose -f docker-compose.prod.yml down
+##Relancer avec un rebuild complet 
+docker-compose -f docker-compose.release.yml down
+docker-compose -f docker-compose.release.yml build --no-cache
+docker-compose -f docker-compose.release.yml up -d
+##Verifier les logs 
+docker logs -f --tail=100 mayaloop-app-1
+##vérifier les volumes MySQL
+docker volume ls
+
+Push Docker : 
+# Pour la production
+docker push dorialab/mayaloop-app:prod
+# Pour le release
+docker push dorialab/mayaloop-app:release
+
+Récupération :
+# Pour la production
+docker pull dorialab/mayaloop-app:prod
+
+# Pour le release
+docker pull dorialab/mayaloop-app:release
+
+
+Rappatriment des fichiers de configuration : 
+git clone http://41.226.2.109:55/AI/mayaLoop
+cd mayaLoop/
+git checkout mayaV2
+
+#création du réseau 
+docker network create maya_network_release
+docker network create maya_network_production
+
+#Pour communiquer client -> serveur 
+sudo ffmpeg -f avfoundation -i ":0" -acodec pcm_alaw -ar 8000 -ac 1 -f rtp rtp://139.99.130.114:4900 -sdp_file output.sdp
+
+#Pour recevoir serveur -> client
+gst-launch-1.0 udpsrc port=5005 caps="application/x-rtp,media=(string)audio, clock-rate=(int)8000, encoding-name=(string)PCMA" ! rtppcmadepay ! alawdec ! autoaudiosink
+
